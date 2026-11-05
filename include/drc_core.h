@@ -68,6 +68,8 @@ enum {
     DRC_ERR_NO_BLOCKS   = 4,
     DRC_ERR_CACHE_FULL  = 5,
     DRC_ERR_BAD_INST    = 6,
+    DRC_ERR_BAD_JUMP    = 7,
+    DRC_ERR_BAD_BOUNDS  = 8,
 };
 
 enum {

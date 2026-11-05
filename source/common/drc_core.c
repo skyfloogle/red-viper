@@ -120,7 +120,7 @@ static bool drc_isCode(WORD PC) {
 // Finds the starting and ending address of a V810 code block. It stops after a
 // jmp, jal, reti or a long jr unless it branches further.
 // All code accessible from the entry point is accounted for.
-static void drc_scanBlockBounds(WORD* p_start_PC, WORD* p_end_PC) {
+static int drc_scanBlockBounds(WORD* p_start_PC, WORD* p_end_PC) {
     WORD start_PC = *p_start_PC & V810_ROM1.highaddr;
     WORD end_PC = start_PC;
     WORD cur_PC = start_PC;
@@ -128,6 +128,10 @@ static void drc_scanBlockBounds(WORD* p_start_PC, WORD* p_end_PC) {
 
     while(!finished) {
         bool potentiallyDone = false;
+
+        if ((cur_PC & V810_ROM1.highaddr) != cur_PC) {
+            return DRC_ERR_BAD_BOUNDS;
+        }
 
         exec_block *existing_block;
         if (drc_getEntry(cur_PC, &existing_block) != cache_start) {
@@ -153,7 +157,6 @@ static void drc_scanBlockBounds(WORD* p_start_PC, WORD* p_end_PC) {
         if (cur_PC > end_PC)
             end_PC = cur_PC;
 
-        cur_PC = (cur_PC & V810_ROM1.highaddr);
         HWORD instr = *(HWORD*)(V810_ROM1.off + cur_PC);
         WORD next_PC = cur_PC + 2;
         BYTE opcode = instr >> 10;
@@ -256,6 +259,7 @@ static void drc_scanBlockBounds(WORD* p_start_PC, WORD* p_end_PC) {
 
     *p_start_PC = start_PC;
     *p_end_PC = end_PC;
+    return 0;
 }
 
 // Finds an instruction in the given range at the given PC, or the one just after it.
@@ -791,7 +795,8 @@ static int drc_translateBlock(void) {
 
     exec_block *block = NULL;
 
-    drc_scanBlockBounds(&start_PC, &end_PC);
+    int res = drc_scanBlockBounds(&start_PC, &end_PC);
+    if (res != 0) return res;
     dprintf(3, "[DRC]: new block - 0x%lx->0x%lx\n", start_PC, end_PC);
 
     // Clear previous block register stats
@@ -1270,7 +1275,8 @@ static int drc_translateBlock(void) {
         drc_unit* translated_dest = drc_getEntry(v810_dest, NULL);
         if (translated_dest == cache_start) {
             // Should be fixed, but just in case
-            dprintf(0, "WARN:can't jump from %lx to %lx\n", v810_src->PC, v810_dest);
+            dprintf(0, "ERR:can't jump from %lx to %lx\n", v810_src->PC, v810_dest);
+            return DRC_ERR_BAD_JUMP;
         }
         drc_link(&trans_cache[translated_pos], cache_ptr + translated_pos, (translated_inst*)translated_dest);
     }
