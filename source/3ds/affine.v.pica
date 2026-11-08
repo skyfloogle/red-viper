@@ -16,6 +16,7 @@
 
 .out outpos dummy
 .out outtc0 dummy
+.out outtc1 dummy
 
 .entry vmain_affine
 .proc vmain_affine
@@ -43,9 +44,12 @@
     ; multiply with dx/dy
     mul r0.xyzw, r0.xyzw, v1.xyxy
     ; multiply and add mx/my
-    mad r0.xyzw, r0.xyzw, const2.zzzz, v0.zwzw
+    mad r1.xyzw, r0.xyzw, const2.zzzz, v0.zwzw
+    mad r2.xyzw, r0.xyzw, const2.zzzz, v2.zwzw
     ; 0..size -> 0..1
-    mul r0.xyzw, const1.zzzz, r0.xyzw
-    mov outtc0, r0
+    mul r1.xyzw, const1.zzzz, r1.xyzw
+    mov outtc0, r1
+    mul r2.xyzw, const1.zzzz, r2.xyzw
+    mov outtc1, r2
     end
 .end

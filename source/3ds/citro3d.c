@@ -240,7 +240,7 @@ bool gpu_can_chunk() {
     return true;
 }
 
-static void draw_affine_layer(int drawn_fb, u8 eyes_used, C3D_Tex **textures, int count, int base_gx, int gp, int gy, int w, int h, int scy, bool use_masks) {
+static void draw_affine_layer(avertex *current_avbuf, int avcount, int drawn_fb, u8 eyes_used, C3D_Tex **textures, int count, int base_gx, int gp, int gy, int w, int h, int scy, bool use_masks) {
 	C3D_BindProgram(&sAffine);
 
 	if (!use_masks) {
@@ -280,7 +280,7 @@ static void draw_affine_layer(int drawn_fb, u8 eyes_used, C3D_Tex **textures, in
 
 	C3D_BufInfo *bufInfo = C3D_GetBufInfo();
 	BufInfo_Init(bufInfo);
-	BufInfo_Add(bufInfo, avbuf, sizeof(avertex), 4, 0x3210);
+	BufInfo_Add(bufInfo, current_avbuf, sizeof(avertex), 4, 0x3210);
 
 	int map1_y = (int)-bgmap_offsets[0].y & (scy - 1);
 	int map2_y = (int)-bgmap_offsets[0].w & (scy - 1);
@@ -288,18 +288,18 @@ static void draw_affine_layer(int drawn_fb, u8 eyes_used, C3D_Tex **textures, in
 
 	// crop offscreen lines
 	int start = 0;
-	while (start < h
-	    && avcur[start - h].dy1 == 0
-		&& ((avcur[start - h].my1 >> 12) & (scy - 1)) != map1_y
-		&& ((avcur[start - h].my1 >> 12) & (scy - 1)) != map2_y
-		&& ((avcur[start - h].my1 >> 12) & (scy - 1)) != map3_y
+	while (start < avcount
+	    && current_avbuf[start].dy1 == 0
+		&& ((current_avbuf[start].my1 >> 12) & (scy - 1)) != map1_y
+		&& ((current_avbuf[start].my1 >> 12) & (scy - 1)) != map2_y
+		&& ((current_avbuf[start].my1 >> 12) & (scy - 1)) != map3_y
 	) start++;
-	int end = h;
+	int end = avcount;
 	while (end > start
-        && avcur[end - 1 - h].dy1 == 0
-        && ((avcur[end - 1 - h].my1 >> 12) & (scy - 1)) != map1_y
-        && ((avcur[end - 1 - h].my1 >> 12) & (scy - 1)) != map2_y
-        && ((avcur[end - 1 - h].my1 >> 12) & (scy - 1)) != map3_y
+        && current_avbuf[end - 1].dy1 == 0
+        && ((current_avbuf[end - 1].my1 >> 12) & (scy - 1)) != map1_y
+        && ((current_avbuf[end - 1].my1 >> 12) & (scy - 1)) != map2_y
+        && ((current_avbuf[end - 1].my1 >> 12) & (scy - 1)) != map3_y
 	) end--;
 
 	if (start < end) {
@@ -312,13 +312,13 @@ static void draw_affine_layer(int drawn_fb, u8 eyes_used, C3D_Tex **textures, in
 
     			// note: transposed
     			gpu_set_scissor(true, 256 * eye + (gy >= 0 ? gy : 0), gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
-    			C3D_DrawArrays(GPU_GEOMETRY_PRIM, avcur - avbuf - h + start, end - start);
+    			C3D_DrawArrays(GPU_GEOMETRY_PRIM, start, end - start);
 			}
 		}
 	}
 }
 
-void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int drawn_fb, bool visible[]) {
+void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int drawn_fb, bool visible[]) {
 	uint8_t mapid = world->head & 0xf;
 	uint8_t scx_pow = ((world->head >> 10) & 3);
 	uint8_t scy_pow = ((world->head >> 8) & 3);
@@ -415,7 +415,7 @@ void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int d
 				bgmap_offsets[tex_count / 2].c[3 - 2 * (tex_count % 2) - 1] = base_v >> 9;
 				textures[tex_count] = &tileMapCache[cache_id].tex;
 				if (++tex_count == (use_masks ? 2 : 3)) {
-					draw_affine_layer(drawn_fb, world->on, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
+					draw_affine_layer(current_avbuf, avcount, drawn_fb, world->on, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
 					tex_count = 0;
 				}
 			}
@@ -423,7 +423,7 @@ void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int d
 	}
 	// clean up any leftovers
 	if (tex_count != 0) {
-		draw_affine_layer(drawn_fb, world->on, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
+		draw_affine_layer(current_avbuf, avcount, drawn_fb, world->on, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
 	}
 }
 

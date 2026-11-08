@@ -7,7 +7,8 @@
 .constf myconst(0.0, 0.0, -1.0, 1.0)
 
 ; v0: (left,top,right,bottom) pos (already transposed)
-; v1: (u1,v1,u2,v2) texcoord origin (not transposed yet)
+; v1: (u1,v1,u2,v2) top texcoord origin (not transposed yet)
+; v2: (u3,v3,u4,v4) bottom texcoord origin (not transposed yet)
 
 .out outpos position
 .out outtc0 texcoord0
@@ -26,8 +27,7 @@
     mov r0.xy, v0.xy
     mov outpos, r0
 
-    mov r1.xyzw, v1.xyxy
-    add r1, bgmap_offsets[0], v1.xyxy
+    add r1.xyzw, bgmap_offsets[0].xyzw, v1.xyxy
     mov outtc0.xy, r1.yx
     mov outtc1.xy, r1.wz
     add r2.xy, bgmap_offsets[1].xy, v1.xy
@@ -39,8 +39,10 @@
     mov r0.x, v0.z
     mov outpos, r0
 
+    add r1, bgmap_offsets[0], v2.xyxy
     mov outtc0.xy, r1.yx
     mov outtc1.xy, r1.wz
+    add r2.xy, bgmap_offsets[1].xy, v2.xy
     mul outtc2.xy, bgmap_offsets[1].wz, r2.yx
     emit
 
@@ -61,8 +63,10 @@
     mov r0.x, v0.z
     mov outpos, r0
 
+    add r1, bgmap_offsets[0], v2.zwzw
     mov outtc0.xy, r1.yx
     mov outtc1.xy, r1.wz
+    add r2.xy, bgmap_offsets[1].xy, v2.zw
     mul outtc2.xy, bgmap_offsets[1].wz, r2.yx
     emit
 

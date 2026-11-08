@@ -102,7 +102,6 @@ void gpu_init(void) {
         ? version_string[10] >= '3' || version_string[11] != '.'
         // Non-ES: "x.y ..."
         : version_string[0] > '3' || version_string[1] != '.' || (version_string[0] == '3' && version_string[2] >= '1');
-    instanced_available = false;
 
     sChar = build_shader(
         "sChar",
@@ -144,25 +143,29 @@ void gpu_init(void) {
         "attribute vec4 aOrigins;\n"
         "attribute vec4 aOffsets;\n"
         "#ifdef INSTANCED_AVAILABLE\n"
-        "attribute vec2 aEndPos;\n"
+        "attribute vec4 aEndPos;\n"
         "attribute vec2 aOffsetValue;\n"
         "#endif\n"
         "varying vec2 vTexCoord;\n"
         "void main() {\n"
         "   #ifdef INSTANCED_AVAILABLE\n"
-        "   vec2 posOffset = aOffsetValue * (aEndPos - aOrigins.xy);\n"
+        "   vec2 position = mix(aOrigins.xy, aEndPos.xy, aOffsetValue);\n"
+        "   vec2 texOrigin = mix(aOrigins.zw, aEndPos.zw, aOffsetValue);\n"
         "   float texOffset = aOffsetValue.x * aOffsets.w;\n"
         "   #else\n"
-        "   vec2 posOffset = vec2(0, 0);\n"
+        "   vec2 position = aOrigins.xy;\n"
+        "   vec2 texOrigin = aOrigins.zw;\n"
         "   float texOffset = aOffsets.w;\n"
         "   #endif\n"
+        "   // Add MP.\n"
         "   if (uRight != (aOffsets.z < 0.0)) texOffset += abs(aOffsets.z);\n"
         "   // Add half a pixel to ensure pixel coordinates line up.\n"
         "   // To prevent hitting texel boundaries, we subtract half of the\n"
         "   // smallest offset the VB can provide.\n"
-        "   posOffset += 0.5 - 1.0/512.0;\n"
-        "   gl_Position = vec4((aOrigins.yx + uPosOffset.yx + posOffset.yx) / 256.0 - 1.0, 0.0, 1.0);\n"
-        "   vTexCoord = (aOrigins.zw + (aOffsets.xy * texOffset) / 64.0) / 4096.0;\n"
+        "   position += 0.5 - 1.0/512.0;\n"
+        "   // Calculate final positions.\n"
+        "   gl_Position = vec4((position.yx + uPosOffset.yx) / 256.0 - 1.0, 0.0, 1.0);\n"
+        "   vTexCoord = (texOrigin + (aOffsets.xy * texOffset) / 64.0) / 4096.0;\n"
         "}\n",
 
         "uniform sampler2D sTex;\n"
@@ -365,7 +368,7 @@ bool gpu_can_chunk() {
     return instanced_available;
 }
 
-void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int drawn_fb, bool visible[]) {
+void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int drawn_fb, bool visible[]) {
 	uint8_t mapid = world->head & 0xf;
 	uint8_t scx_pow = ((world->head >> 10) & 3);
 	uint8_t scy_pow = ((world->head >> 8) & 3);
@@ -386,7 +389,6 @@ void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int d
 
     glUseProgram(sAffine);
 
-    avertex *current_avbuf = avcur - h;
     int vertex_size = instanced_available ? sizeof(avertex) : sizeof(avertex) / 2;
 
     glEnableVertexAttribArray(glGetAttribLocation(sAffine, "aOrigins"));
@@ -400,7 +402,7 @@ void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int d
         glVertexAttribDivisor(glGetAttribLocation(sAffine, "aOffsetValue"), 0);
 
         glEnableVertexAttribArray(glGetAttribLocation(sAffine, "aEndPos"));
-        glVertexAttribPointer(glGetAttribLocation(sAffine, "aEndPos"), 2, GL_SHORT, GL_FALSE, vertex_size, (u8*)current_avbuf + offsetof(avertex, x2));
+        glVertexAttribPointer(glGetAttribLocation(sAffine, "aEndPos"), 4, GL_SHORT, GL_FALSE, vertex_size, (u8*)current_avbuf + offsetof(avertex, x2));
         u8 rectangle[] = {
             0, 0,
             1, 0,
@@ -435,9 +437,9 @@ void gpu_draw_affine(WORLD *world, int umin, int vmin, int umax, int vmax, int d
             // note: transposed
             gpu_set_scissor(true, 256 * eye + (gy >= 0 ? gy : 0), gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
             if (instanced_available) {
-                glDrawArraysInstanced(GL_TRIANGLES, 0, 6, h);
+                glDrawArraysInstanced(GL_TRIANGLES, 0, 6, avcount);
             } else {
-                glDrawArrays(GL_LINES, 0, h * 2);
+                glDrawArrays(GL_LINES, 0, avcount * 2);
             }
         }
     }

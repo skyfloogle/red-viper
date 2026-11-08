@@ -335,6 +335,7 @@ void video_hard_render(int drawn_fb) {
 				}
 
 				// set up vertex buffers
+				avertex *current_avbuf = avcur;
 				if (worlds[wrld].bgm == 1) {
 					// hbias
 					for (int y = 0; y < h; y++) {
@@ -394,6 +395,42 @@ void video_hard_render(int drawn_fb) {
 				}
 				if (avcur - avbuf > AVBUF_SIZE) dprintf(0, "AVBUF OVERRUN - %i/%i\n", avcur - avbuf, AVBUF_SIZE);
 
+				// merge rows where possible
+				if (gpu_can_chunk()) {
+        			avertex *dest = current_avbuf;
+                    bool merging = false;
+                    int my_off;
+                    avertex *cursor = dest;
+                    while (++cursor < avcur) {
+                        if (
+                            cursor->mx1 != dest->mx1 ||
+                            cursor->mp1 != dest->mp1 ||
+                            cursor->dx1 != dest->dx1 ||
+                            cursor->dy1 != 0 ||
+                            (cursor->my1 >> 12) != (dest->my1 >> 12) // don't merge across maps
+                        ) {
+                            merging = false;
+                            if (++dest != cursor) memcpy(dest, cursor, sizeof(avertex));
+                            continue;
+                        }
+                        if (!merging) {
+                            merging = true;
+                            my_off = cursor[0].my1 - cursor[-1].my1;
+                            // for non-merged my1==my2, otherwise my2 is exclusive, so increment
+                            dest->my2 += my_off;
+                        } else {
+                            if (((dest->my2) >> 3) != (cursor->my1 >> 3)) {
+                                merging = false;
+                                if (++dest != cursor) memcpy(dest, cursor, sizeof(avertex));
+                                continue;
+                            }
+                        }
+                        dest->y2 += 1;
+                        dest->my2 += my_off;
+                    }
+                    avcur = dest + 1;
+    			}
+
 				bool visible[8] = {0};
 				for (int sub_bg = 0; sub_bg < map_count; sub_bg++) {
 					int sub_u = (sub_bg & (scx - 1)) * 512;
@@ -426,7 +463,7 @@ void video_hard_render(int drawn_fb) {
 				}
 
 				gpu_target_screen(drawn_fb);
-				gpu_draw_affine(&worlds[wrld], umin, vmin, umax, vmax, drawn_fb, visible);
+				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, drawn_fb, visible);
 			}
 			gpu_setup_tile_drawing();
 		} else {
