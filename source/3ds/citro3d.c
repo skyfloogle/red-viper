@@ -318,7 +318,7 @@ static void draw_affine_layer(avertex *current_avbuf, int avcount, int drawn_fb,
 	}
 }
 
-void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int drawn_fb, bool visible[]) {
+void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int eyes_used, int drawn_fb, bool visible[]) {
 	uint8_t mapid = world->head & 0xf;
 	uint8_t scx_pow = ((world->head >> 10) & 3);
 	uint8_t scy_pow = ((world->head >> 8) & 3);
@@ -415,7 +415,7 @@ void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin
 				bgmap_offsets[tex_count / 2].c[3 - 2 * (tex_count % 2) - 1] = base_v >> 9;
 				textures[tex_count] = &tileMapCache[cache_id].tex;
 				if (++tex_count == (use_masks ? 2 : 3)) {
-					draw_affine_layer(current_avbuf, avcount, drawn_fb, world->on, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
+					draw_affine_layer(current_avbuf, avcount, drawn_fb, eyes_used, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
 					tex_count = 0;
 				}
 			}
@@ -423,7 +423,7 @@ void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin
 	}
 	// clean up any leftovers
 	if (tex_count != 0) {
-		draw_affine_layer(current_avbuf, avcount, drawn_fb, world->on, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
+		draw_affine_layer(current_avbuf, avcount, drawn_fb, eyes_used, textures, tex_count, base_gx, gp, gy, w, h, scy, use_masks);
 	}
 }
 

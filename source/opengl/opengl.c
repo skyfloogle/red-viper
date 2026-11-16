@@ -368,7 +368,7 @@ bool gpu_can_chunk() {
     return instanced_available;
 }
 
-void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int drawn_fb, bool visible[]) {
+void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int eyes_used, int drawn_fb, bool visible[]) {
 	uint8_t mapid = world->head & 0xf;
 	uint8_t scx_pow = ((world->head >> 10) & 3);
 	uint8_t scy_pow = ((world->head >> 8) & 3);
@@ -429,7 +429,7 @@ void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin
     glUniform1iv(glGetUniformLocation(sAffine, "uMapVisible"), map_count, uVisible);
 
     for (int eye = 0; eye < 2; eye++) {
-        if (world->on & (2 >> eye)) {
+        if (eyes_used & (2 >> eye)) {
             int gx = base_gx + (eye == 0 ? -gp : gp);
             glUniform1i(glGetUniformLocation(sAffine, "uRight"), eye);
             glUniform2f(glGetUniformLocation(sAffine, "uPosOffset"), eye == 0 ? -gp : gp, eye * 256);

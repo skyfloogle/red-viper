@@ -463,7 +463,8 @@ void video_hard_render(int drawn_fb) {
 				}
 
 				gpu_target_screen(drawn_fb);
-				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, drawn_fb, visible);
+				int on_mask = (~(start_eye + 1) | ~end_eye);
+				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, (worlds[wrld].on & on_mask), drawn_fb, visible);
 			}
 			gpu_setup_tile_drawing();
 		} else {
