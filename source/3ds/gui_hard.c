@@ -10,6 +10,7 @@
 #include "c2d/text.h"
 #include <citro2d.h>
 #include "drc_core.h"
+#include "v810_cpu.h"
 #include "vb_dsp.h"
 #include "vb_gui.h"
 #include "rcheevos_integration.h"
@@ -29,7 +30,7 @@
 #include "multiplayer.h"
 #include "rom_db.h"
 #include "patches.h"
-#include "video_hard.h"
+#include "video_hard_internal.h"
 
 #define COLOR_R(COLOR) ( ((COLOR) & 0x000000FF) )
 #define COLOR_G(COLOR) ( ((COLOR) & 0x0000FF00) >> 8)
@@ -1812,7 +1813,6 @@ static void multiplayer_dlplay(void) {
                     [[gnu::musttail]] return multiplayer_error(0, &text_multi_init_error, true);
                 }
                 V810_ROM1.size = rom_size;
-                V810_ROM1.highaddr = 0x7000000 + rom_size - 1;
                 size_received = true;
             }
         }
@@ -1835,12 +1835,7 @@ static void multiplayer_dlplay(void) {
             }
             tVBOpt.RAM_PATH[0] = 0;
             game_running = true;
-            is_sram = false;
-            gen_table();
-            tVBOpt.CRC32 = get_crc(V810_ROM1.size);
-            tVBOpt.GAME_ID = MAKE_GAMEID((char*)(V810_ROM1.off + (V810_ROM1.highaddr & 0xFFFFFDF9)));
-            apply_patches();
-            v810_reset();
+            v810_load_finalize(V810_ROM1.size);
             ra_load_game();
 
             Packet *send_packet = new_packet_to_send();

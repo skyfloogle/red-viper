@@ -40,7 +40,7 @@ TARGET		:=	$(notdir $(CURDIR))
 BUILD		:=	build
 RCHEEVOS	:=	source/common/rcheevos
 RCHEEVOS_SOURCES	:=	$(RCHEEVOS)/src $(RCHEEVOS)/src/rcheevos $(RCHEEVOS)/src/rapi $(RCHEEVOS)/src/rhash
-SOURCES		:=	source/common source/arm source/3ds source/common/inih source/3ds/yattlib-3d/src \
+SOURCES		:=	source/common source/arm source/gpu source/3ds source/common/inih source/3ds/yattlib-3d/src \
 			$(RCHEEVOS_SOURCES)
 DATA		:=	data
 INCLUDES	:=	include source/common/inih source/3ds/yattlib-3d/include \
