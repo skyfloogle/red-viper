@@ -34,6 +34,9 @@
 #error "RA_UA_VERSION must be defined by the Makefile"
 #endif
 
+#ifndef RA_UA_NAME
+#define RA_UA_NAME "RedViper"
+#endif
 /* ------------------------------------------------------------------
  * Config
  * ------------------------------------------------------------------ */
@@ -857,7 +860,7 @@ void ra_init(void)
     if (!s_client) return;
 
     {
-        int n = snprintf(s_user_agent, sizeof(s_user_agent), "RedViper/%s (Nintendo 3DS) ", RA_UA_VERSION);
+        int n = snprintf(s_user_agent, sizeof(s_user_agent), "%s/%s (Nintendo 3DS) ", RA_UA_NAME, RA_UA_VERSION);
         if (n > 0 && (size_t)n < sizeof(s_user_agent))
             rc_client_get_user_agent_clause(s_client, s_user_agent + n, sizeof(s_user_agent) - n);
     }
