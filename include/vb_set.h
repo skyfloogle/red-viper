@@ -122,7 +122,7 @@ typedef struct VB_OPT {
     char *ROM_NAME; // Path\Name of game to open
     char *PROG_NAME; // Path\Name of program
     char HOME_PATH[240];
-    unsigned long CRC32; // CRC32 of ROM
+    uint32_t CRC32; // CRC32 of ROM
     int   GAME_ID;
     bool  PERF_INFO;
     bool  VSYNC;
