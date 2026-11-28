@@ -21,7 +21,10 @@ typedef struct{
     HWORD tDisplayedFB;
     HWORD tFrame;
     HWORD SPT[4];
-    BYTE GPLT[4];
+    union {
+        BYTE GPLT[4];
+        WORD GPLT_all;
+    };
     BYTE JPLT[4];
     HWORD BKCOL;
     int frametime;

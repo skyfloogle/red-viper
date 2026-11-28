@@ -22,7 +22,11 @@ typedef struct {
 	short umin, umax, vmin, vmax;
 	short lumin, lumax, lvmin, lvmax;
 	u16 tiles[64 * 64];
-	u8 GPLT[4];
+	union {
+	    u8 GPLT[4];
+		uint32_t GPLT_all;
+	};
+	uint32_t GPLT_mask;
 	bool visible;
 	bool used;
 } AffineCacheEntry;

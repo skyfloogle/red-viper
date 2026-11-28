@@ -44,7 +44,8 @@ int render_affine_cache(int mapid, vertex *vbuf, vertex *vcur, int umin, int uma
 
 	int cache_id = mapid % AFFINE_CACHE_SIZE;
 	AffineCacheEntry *cache = &tileMapCache[cache_id];
-	bool force_redraw = cache->bg == -1;
+	bool force_redraw = cache->bg == -1
+	    || (cache->GPLT_all & cache->GPLT_mask) != (vb_state->tVIPREG.GPLT_all & cache->GPLT_mask);
 	int old_umin = cache->lumin;
 	int old_umax = cache->lumax;
 	int old_vmin = cache->lvmin;
@@ -72,6 +73,7 @@ int render_affine_cache(int mapid, vertex *vbuf, vertex *vcur, int umin, int uma
 	// clear tile cache if force redraw
 	if (force_redraw) {
 		memset(cache->tiles, 0, sizeof(cache->tiles));
+		cache->GPLT_mask = 0;
 	}
 
 	cache->bg = mapid;
@@ -115,6 +117,7 @@ int render_affine_cache(int mapid, vertex *vbuf, vertex *vcur, int umin, int uma
 				|| cache->GPLT[tile >> 14] != vb_state->tVIPREG.GPLT[tile >> 14]
 			)) continue;
 			cache->tiles[(y << 3) + (x >> 3)] = tile;
+			cache->GPLT_mask |= 0xff << (tile >> 14);
 
 			short u = (tileid % 32);
 			short v = (tileid / 32);
