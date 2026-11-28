@@ -1346,7 +1346,8 @@ void drc_init(void) {
 #ifdef __3DS__
     hbHaxInit();
 #endif
-#if ARM_DRC
+    // always reprotect memory on 3ds for the emulator detector
+#if ARM_DRC || __3DS__
     ReprotectMemory(cache_start, CACHE_SIZE/0x1000, 0x7);
 #endif
 #ifdef __3DS__
