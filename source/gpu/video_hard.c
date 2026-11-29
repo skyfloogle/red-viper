@@ -406,6 +406,7 @@ void video_hard_render(int drawn_fb) {
                     avertex *cursor = dest;
                     while (++cursor < avcur) {
                         if (
+                            cursor == avcur-1 || // last row can bleed, so skip it
                             cursor->mx1 != dest->mx1 ||
                             cursor->mp1 != dest->mp1 ||
                             cursor->dx1 != dest->dx1 ||
