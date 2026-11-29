@@ -1,7 +1,7 @@
-; 1/256, -255/256, 1/512, -1
-.constf const1(0.00390625, -0.99609375, 0.000244140625, -1.0)
-; 0, -1, 1/64, 0
-.constf const2(0.0, -1.0, 0.015625, 0.0)
+; 1/256, -255/256, 1/512, 1/64
+.constf const1(0.00390625, -0.99609375, 0.000244140625, 0.015625)
+; 0, -1, -255-33/64, 0
+.constf const2(0.0, -1.0, -255.515625, 0.0)
 
 .bool left
 .fvec a_offset
@@ -23,8 +23,8 @@
     ; position: 0..size -> -1..1
     add r0.xy, a_offset.xy, v0.xy
     add r0.zw, a_offset.xyxy, v2.xyxy
+    add r0.xyzw, const2.zzzz, r0.xyzw
     mul r0.xyzw, const1.xxxx, r0.xyzw
-    add r0.xyzw, const1.wwww, r0.xyzw
     mov outpos.xyzw, r0.yxwz
     ; texcoord: calculate offset
     ; calculate left offset into r0.x, right offset into r0.y
@@ -44,8 +44,8 @@
     ; multiply with dx/dy
     mul r0.xyzw, r0.xyzw, v1.xyxy
     ; multiply and add mx/my
-    mad r1.xyzw, r0.xyzw, const2.zzzz, v0.zwzw
-    mad r2.xyzw, r0.xyzw, const2.zzzz, v2.zwzw
+    mad r1.xyzw, r0.xyzw, const1.wwww, v0.zwzw
+    mad r2.xyzw, r0.xyzw, const1.wwww, v2.zwzw
     ; 0..size -> 0..1
     mul r1.xyzw, const1.zzzz, r1.xyzw
     mov outtc0, r1
