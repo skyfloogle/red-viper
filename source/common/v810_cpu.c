@@ -327,6 +327,10 @@ void v810_reset(void) {
         memset(&vb_state->tVIPREG, 0, sizeof(vb_state->tVIPREG));
         memset(&vb_state->tHReg, 0, sizeof(vb_state->tHReg));
 
+        memset(vb_state->V810_DISPLAY_RAM.pmemory, 0, vb_state->V810_DISPLAY_RAM.size);
+        memset(vb_state->V810_SOUND_RAM.pmemory, 0, vb_state->V810_SOUND_RAM.size);
+        memset(vb_state->V810_VB_RAM.pmemory, 0, vb_state->V810_VB_RAM.size);
+
         vb_state->tVIPREG.newframe = true;
 
 #if ARM_DRC
