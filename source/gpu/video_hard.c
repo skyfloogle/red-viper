@@ -345,7 +345,7 @@ void video_hard_render(int drawn_fb) {
 						avcur->x1 = base_gx;
 						avcur->y1 = gy + y;
 						avcur->x2 = base_gx + w;
-						avcur->y2 = gy + y;
+						avcur->y2 = gy + y + gpu_can_chunk();
 						// we can do just one pass per bg for repeating multimap
 						// because hbias isn't downscaled
 						int uleft = base_mx - mp + ((s16)(params[y * 2] << 3) >> 3);
