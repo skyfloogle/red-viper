@@ -213,6 +213,12 @@ void video_hard_render(int drawn_fb) {
 			int16_t h = worlds[wrld].h + 1;
 			int16_t over_tile = worlds[wrld].over & 0x7ff;
 
+			// clamp mx/my to dodge gpu inaccuracy
+			if (!over) {
+			    base_mx = ((base_mx + scx*256) & (scx*512-1)) - scx*256;
+				my = ((my + scy*256) & (scy*512-1)) - scy*256;
+			}
+
 			u16 *tilemap = (u16 *)(vb_state->V810_DISPLAY_RAM.off + 0x20000);
 
 			if (h == 0) continue;
@@ -357,7 +363,8 @@ void video_hard_render(int drawn_fb) {
 						if (uleft + w > umax) umax = uleft + w;
 						if (uright + w > umax) umax = uright + w;
 						// adjust to the language of affine worlds
-						avcur->mx1 = avcur->mx2 = (uleft < uright ? uright : uleft) << 3;
+						// offset by half a pixel to dodge gpu inaccuracy
+						avcur->mx1 = avcur->mx2 = ((uleft < uright ? uright : uleft) << 3) + 4;
 						avcur->mp1 = avcur->mp2 = uright - uleft;
 						avcur->my1 = avcur->my2 = (my + y) << 3;
 						avcur->dx1 = avcur->dx2 = 1 << 9;
@@ -374,6 +381,15 @@ void video_hard_render(int drawn_fb) {
 						s16 my = params[y * 8 + 2];
 						s32 dx = params[y * 8 + 3];
 						s32 dy = params[y * 8 + 4];
+						// clamp coords to dodge gpu inaccuracy
+						if (!over) {
+                		    base_mx = ((base_mx + scx*256*8) & (scx*512*8-1)) - scx*256*8;
+                			my = ((my + scy*256*8) & (scy*512*8-1)) - scy*256*8;
+						}
+						// if 1x, offset mx by half a pixel to dodge gpu inaccuracy
+                        if (dx == (1<<9) && (mx & 7) == 0) {
+                            mx += 4;
+                        }
 						avcur->x1 = base_gx;
 						avcur->y1 = gy + y;
 						avcur->x2 = base_gx + w;
