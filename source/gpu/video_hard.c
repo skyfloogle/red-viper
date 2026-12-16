@@ -447,6 +447,7 @@ void video_hard_render(int drawn_fb) {
                         }
                         dest->y2 += 1;
                         dest->my2 += my_off;
+                        #undef MOVE_ON
                     }
                     avcur = dest + 1;
     			}
