@@ -381,15 +381,6 @@ void video_hard_render(int drawn_fb) {
 						s16 my = params[y * 8 + 2];
 						s32 dx = params[y * 8 + 3];
 						s32 dy = params[y * 8 + 4];
-						// clamp coords to dodge gpu inaccuracy
-						if (!over) {
-                		    base_mx = ((base_mx + scx*256*8) & (scx*512*8-1)) - scx*256*8;
-                			my = ((my + scy*256*8) & (scy*512*8-1)) - scy*256*8;
-						}
-						// if 1x, offset mx by half a pixel to dodge gpu inaccuracy
-                        if (dx == (1<<9) && (mx & 7) == 0) {
-                            mx += 4;
-                        }
 						avcur->x1 = base_gx;
 						avcur->y1 = gy + y;
 						avcur->x2 = base_gx + w;
@@ -451,6 +442,26 @@ void video_hard_render(int drawn_fb) {
                     }
                     avcur = dest + 1;
     			}
+
+				// post-processing for affine that's already done for hbias
+				if (worlds[wrld].bgm == 2) {
+    				// clamp coords to dodge gpu inaccuracy
+    				if (!over) {
+        				for (avertex *av = current_avbuf; av < avcur; av++) {
+                            av->mx1 = av->mx2 = ((av->mx1 + scx*256*8) & (scx*512*8-1)) - scx*256*8;
+                            int old_my_diff = av->my2 - av->my1;
+                            av->my1 = ((av->my1 + scy*256*8) & (scy*512*8-1)) - scy*256*8;
+                            av->my2 = av->my1 + old_my_diff;
+        				}
+    				}
+    				// if 1x, offset mx by half a pixel to dodge gpu inaccuracy
+    				for (avertex *av = current_avbuf; av < avcur; av++) {
+                            if (av->dx1 == (1<<9) && (av->mx1 & 7) == 0) {
+                                av->mx1 += 4;
+                                av->mx2 += 4;
+                            }
+    				}
+				}
 
 				bool visible[8] = {0};
 				for (int sub_bg = 0; sub_bg < map_count; sub_bg++) {
