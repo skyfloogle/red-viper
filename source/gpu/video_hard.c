@@ -223,6 +223,13 @@ void video_hard_render(int drawn_fb) {
 
 			if (h == 0) continue;
 
+			// if world is totally offscreen, skip
+			// for some reason bound high has some really expensive offscreen worlds
+			if (base_gx + abs(gp) + w < 0) continue;
+			if (gy + h < 0) continue;
+			if (base_gx - abs(gp) >= 384) continue;
+			if (gy >= 224) continue;
+
 			if (worlds[wrld].bgm == 0) {
 				// normal world
 				vertex *vstart = vcur;
