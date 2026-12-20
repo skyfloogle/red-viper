@@ -1,6 +1,7 @@
 #ifndef VB_GUI_H
 #define VB_GUI_H
 
+#include "vb_types.h"
 
 #define AKILL           0x01
 #define GUISTATUS       0x02
