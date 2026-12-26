@@ -60,6 +60,7 @@ void gpu_setup_screen(int start_eye, int end_eye);
 void gpu_setup_drawing(void);
 void gpu_setup_tile_drawing(void);
 void gpu_set_tile_offset(float xoffset, float yoffset);
+void gpu_set_tile_transpose(bool transpose);
 void gpu_init_vip_download(int start_eye, int end_eye, int drawn_fb);
 void gpu_target_screen(int drawn_fb);
 void gpu_target_affine(int cache_id);

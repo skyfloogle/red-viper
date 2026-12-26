@@ -4,7 +4,10 @@
 .fvec pal2tex[8]
 .fvec pal3col[8] ; full colour
 
+.bool c_transpose
+
 .constf const1(0.03125, 0.015625, 0.0, 0.0)
+.constf posbase(0.0, 0.0, -1.0, 1.0)
 
 ; v0: top left pos (already transposed)
 ; v1: xy: top left texcoord, z: palette
@@ -21,9 +24,19 @@
     ; load palette index
     mova a0.x, v1.z
 
+    mov r0, posbase
+    ifu c_transpose
+        mov r4.xyzw, v0.yxwz
+        mov r5.xyzw, const1.xzzy
+    .else
+        mov r4.xyzw, v0.xyzw
+        mov r5.xyzw, const1.zyxz
+    .end
+
     ; top left
     setemit 0
-    mov outpos, v0
+    mov r0.xy, r4.xy
+    mov outpos, r0
     mov outtc0, v1
     mov outtc1, pal1tex[a0.x]
     mov outtc2, pal2tex[a0.x]
@@ -33,13 +46,10 @@
     ; top right
     setemit 1
     ; position: v2.x, v0.y
-    mov r0, v2
-    mov r0.y, v0.y
+    mov r0.xy, r4.zy
     mov outpos, r0
     ; texcoord: add 8 pixels to x (transposed -> y)
-    mov r1, v1
-    add r1.y, const1.y, r1.y
-    mov r1.x, v1.x
+    add r1.xy, r5.zw, v1.xy
     mov outtc0, r1
     ; color
     mov outtc1, pal1tex[a0.x]
@@ -50,12 +60,10 @@
     ; bottom right
     setemit 2, prim
     ; position: v0.x, v2.y
-    mov r0, v2
-    mov r0.x, v0.x
+    mov r0.xy, r4.xw
     mov outpos, r0
     ; texcoord: add 8 pixels to y (transposed -> x)
-    mov r1, v1
-    add r1.x, const1.x, r1.x
+    add r1.xy, r5.xy, v1.xy
     mov outtc0, r1
     mov outtc1, pal1tex[a0.x]
     mov outtc2, pal2tex[a0.x]
@@ -65,9 +73,10 @@
     ; bottom left
     setemit 0, prim inv
     ; position: v2
-    mov outpos, v2
+    mov r0.xy, r4.zw
+    mov outpos, r0
     ; texcoord: take bottom right and add 8 pixels to x (transposed -> y)
-    add r1.y, const1.y, r1.y
+    add r1.xy, const1.xy, v1.xy
     mov outtc0, r1
     ; color
     mov outtc1, pal1tex[a0.x]

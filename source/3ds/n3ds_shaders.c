@@ -41,6 +41,7 @@ static YATT_ShaderUniform uniforms[] = {
     { .name = "shading_offset", .loc_pointer = &uLoc.shading_offset },
     { .name = "a_offset",       .loc_pointer = &uLoc.a_offset       },
     { .name = "left",           .loc_pointer = &uLoc.left           },
+    { .name = "c_transpose",    .loc_pointer = &uLoc.c_transpose    },
 };
 
 void n3ds_shaders_init(void)

@@ -147,12 +147,18 @@ int render_affine_cache(int mapid, vertex *vbuf, vertex *vcur, int umin, int uma
 	// set up cache texture
 	gpu_target_affine(cache_id);
 	gpu_set_tile_offset(0, 0);
+	gpu_set_tile_transpose(false);
 
 	gpu_set_opaque(true);
 	gpu_draw_tiles(vcur - vbuf - vcount, vcount);
 	gpu_set_opaque(false);
 
 	return vcount;
+}
+
+static void video_setup_tile_drawing(void) {
+    gpu_setup_tile_drawing();
+    gpu_set_tile_transpose(true);
 }
 
 void video_hard_render(int drawn_fb) {
@@ -177,7 +183,7 @@ void video_hard_render(int drawn_fb) {
 	vcur = vbuf;
 	avcur = avbuf;
 
-	gpu_setup_tile_drawing();
+	video_setup_tile_drawing();
 
 	WORLD *worlds = (WORLD *)(vb_state->V810_DISPLAY_RAM.off + 0x3d800);
 
@@ -505,7 +511,7 @@ void video_hard_render(int drawn_fb) {
 				int on_mask = (~(start_eye + 1) | ~end_eye);
 				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, (worlds[wrld].on & on_mask), drawn_fb, visible);
 			}
-			gpu_setup_tile_drawing();
+			video_setup_tile_drawing();
 		} else {
 			// object world
 			gpu_set_scissor(false, 0, 0, 0, 0);

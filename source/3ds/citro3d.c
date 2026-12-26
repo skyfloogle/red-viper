@@ -1,3 +1,5 @@
+#include "3ds/gpu/enums.h"
+#include "c3d/uniforms.h"
 #include "vb_dsp.h"
 #include "v810_mem.h"
 #include "vb_set.h"
@@ -234,6 +236,10 @@ void gpu_setup_tile_drawing(void) {
 
 void gpu_set_tile_offset(float xoffset, float yoffset) {
 	C3D_FVUnifSet(GPU_VERTEX_SHADER, uLoc.offset, xoffset, yoffset, 0, 0);
+}
+
+void gpu_set_tile_transpose(bool transpose) {
+    C3D_BoolUnifSet(GPU_GEOMETRY_SHADER, uLoc.c_transpose, transpose);
 }
 
 bool gpu_can_chunk() {

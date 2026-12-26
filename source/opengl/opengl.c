@@ -109,6 +109,7 @@ void gpu_init(void) {
 
         "uniform vec2 uPosOffset;\n"
         "uniform mat3 uPalette[8];\n"
+        "uniform bool uVTranspose;\n"
         "attribute vec2 aPosition;\n"
         "attribute vec4 aParams;\n"
         "varying vec3 vParams;\n"
@@ -117,17 +118,25 @@ void gpu_init(void) {
         "   vParams = aParams.xyw;\n"
         "   vPalette = uPalette[int(aParams.z)];\n"
         "   vec2 realPos = aPosition * (1.0/256.0) - (1.0 - 4.0/256.0) + uPosOffset;\n"
-        "   gl_Position = vec4(realPos.y, realPos.x, 0.0, 1.0);\n"
+        "   if (uVTranspose) realPos.xy = realPos.yx;\n"
+        "   gl_Position = vec4(realPos.xy, 0.0, 1.0);\n"
         "   gl_PointSize = 8.0;\n"
         "}\n",
 
         "uniform sampler2D sTex;\n"
+        "uniform bool uFTranspose;\n"
         "varying mediump vec3 vParams;\n"
         "varying mediump mat3 vPalette;\n"
-        "void main() {\n"\
-        "   mediump vec2 tileCoord = gl_PointCoord.yx;\n"
-        "   if (FIXH(vParams.z >= 2.0)) tileCoord.x = 1.0 - tileCoord.x;\n"
-        "   if (vParams.z == 1.0 || vParams.z == 3.0) tileCoord.y = 1.0 - tileCoord.y;\n"
+        "void main() {\n"
+        "   mediump vec2 tileCoord = gl_PointCoord.xy;\n"
+        "   if (uFTranspose) {\n"
+        "       if (FIXH(vParams.z >= 2.0)) tileCoord.y = 1.0 - tileCoord.y;\n"
+        "       if (vParams.z == 1.0 || vParams.z == 3.0) tileCoord.x = 1.0 - tileCoord.x;\n"
+        "       tileCoord.xy = tileCoord.yx;\n"
+        "   } else {\n"
+        "       if (!FIXH(vParams.z >= 2.0)) tileCoord.x = 1.0 - tileCoord.x;\n"
+        "       if (!(vParams.z == 1.0 || vParams.z == 3.0)) tileCoord.y = 1.0 - tileCoord.y;\n"
+        "   }\n"
         "   mediump vec2 realCoord = (vParams.xy + vec2(tileCoord.x, tileCoord.y)) / vec2(256.0 / 8.0, 512.0 / 8.0);\n"
         "   lowp vec4 color = texture2D(sTex, realCoord);\n"
         "   gl_FragColor = vec4(vPalette * color.xyz, color.w);\n"
@@ -185,7 +194,7 @@ void gpu_init(void) {
         "   texCoord = mod(texCoord, uWorldSize.zy);\n"
         "   mediump float sub_map = floor(texCoord.x) + floor(texCoord.y) * uWorldSize.x;\n"
         "   highp vec2 mapOffset = vec2(mod(floor(uStartMap + sub_map), 4.0), floor((uStartMap + sub_map) / 4.0));\n"
-        "   gl_FragColor = texture2D(sTex, (mod(texCoord.yx, 1.0) + mapOffset) * vec2(1.0 / 4.0, 1.0 / 2.0));\n"
+        "   gl_FragColor = texture2D(sTex, (mod(texCoord.xy, 1.0) + mapOffset) * vec2(1.0 / 4.0, 1.0 / 2.0));\n"
         "   if (!uMapVisible[int(sub_map)]) {\n"
         "       gl_FragColor = vec4(0.0);\n"
         "   }\n"
@@ -334,6 +343,11 @@ void gpu_setup_tile_drawing(void) {
 
 void gpu_set_tile_offset(float xoffset, float yoffset) {
     glUniform2f(glGetUniformLocation(sChar, "uPosOffset"), xoffset, yoffset);
+}
+
+void gpu_set_tile_transpose(bool transpose) {
+    glUniform1i(glGetUniformLocation(sChar, "uVTranspose"), transpose);
+    glUniform1i(glGetUniformLocation(sChar, "uFTranspose"), transpose);
 }
 
 void gpu_target_screen(int drawn_fb) {

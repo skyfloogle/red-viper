@@ -28,10 +28,10 @@
     mov outpos, r0
 
     add r1.xyzw, bgmap_offsets[0].xyzw, v1.xyxy
-    mov outtc0.xy, r1.yx
-    mov outtc1.xy, r1.wz
+    mov outtc0.xy, r1.xy
+    mov outtc1.xy, r1.zw
     add r2.xy, bgmap_offsets[1].xy, v1.xy
-    mul outtc2.xy, bgmap_offsets[1].wz, r2.yx
+    mul outtc2.xy, bgmap_offsets[1].zw, r2.xy
     emit
 
     ; bottom left (transposed: top right)
@@ -40,10 +40,10 @@
     mov outpos, r0
 
     add r1, bgmap_offsets[0], v2.xyxy
-    mov outtc0.xy, r1.yx
-    mov outtc1.xy, r1.wz
+    mov outtc0.xy, r1.xy
+    mov outtc1.xy, r1.zw
     add r2.xy, bgmap_offsets[1].xy, v2.xy
-    mul outtc2.xy, bgmap_offsets[1].wz, r2.yx
+    mul outtc2.xy, bgmap_offsets[1].zw, r2.xy
     emit
 
     ; top right (transposed: bottom left)
@@ -52,10 +52,10 @@
     mov outpos, r0
 
     add r1, bgmap_offsets[0], v1.zwzw
-    mov outtc0.xy, r1.yx
-    mov outtc1.xy, r1.wz
+    mov outtc0.xy, r1.xy
+    mov outtc1.xy, r1.zw
     add r2.xy, bgmap_offsets[1].xy, v1.zw
-    mul outtc2.xy, bgmap_offsets[1].wz, r2.yx
+    mul outtc2.xy, bgmap_offsets[1].zw, r2.xy
     emit
 
     ; bottom right
@@ -64,10 +64,10 @@
     mov outpos, r0
 
     add r1, bgmap_offsets[0], v2.zwzw
-    mov outtc0.xy, r1.yx
-    mov outtc1.xy, r1.wz
+    mov outtc0.xy, r1.xy
+    mov outtc1.xy, r1.zw
     add r2.xy, bgmap_offsets[1].xy, v2.zw
-    mul outtc2.xy, bgmap_offsets[1].wz, r2.yx
+    mul outtc2.xy, bgmap_offsets[1].zw, r2.xy
     emit
 
     end
