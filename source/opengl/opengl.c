@@ -149,6 +149,7 @@ void gpu_init(void) {
 
         "uniform bool uRight;\n"
         "uniform vec2 uPosOffset;\n"
+        "uniform bool uTranspose;\n"
         "attribute vec4 aOrigins;\n"
         "attribute vec4 aOffsets;\n"
         "#ifdef INSTANCED_AVAILABLE\n"
@@ -173,7 +174,9 @@ void gpu_init(void) {
         "   // glitches due to hitting texel boundaries.\n"
         "   position += 0.5 - 1.0/256.0;\n"
         "   // Calculate final positions.\n"
-        "   gl_Position = vec4((position.yx + uPosOffset.yx) / 256.0 - 1.0, 0.0, 1.0);\n"
+        "   position += uPosOffset.xy;\n"
+        "   if (uTranspose) position.xy = position.yx;\n"
+        "   gl_Position = vec4(position / 256.0 - 1.0, 0.0, 1.0);\n"
         "   vTexCoord = (texOrigin + (aOffsets.xy * texOffset) / 64.0) / 4096.0;\n"
         "}\n",
 
@@ -382,7 +385,7 @@ bool gpu_can_chunk() {
     return instanced_available;
 }
 
-void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int eyes_used, int drawn_fb, bool visible[]) {
+void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int eyes_used, int drawn_fb, bool visible[], bool transpose) {
 	uint8_t mapid = world->head & 0xf;
 	uint8_t scx_pow = ((world->head >> 10) & 3);
 	uint8_t scy_pow = ((world->head >> 8) & 3);
@@ -433,6 +436,7 @@ void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin
     glBindTexture(GL_TEXTURE_2D, tileMapCache[0].tex);
     glUniform1i(glGetUniformLocation(sAffine, "sTex"), 0);
     glUniform1i(glGetUniformLocation(sAffine, "uRepeat"), !over);
+    glUniform1i(glGetUniformLocation(sAffine, "uTranspose"), transpose);
     glUniform1f(glGetUniformLocation(sAffine, "uStartMap"), mapid % AFFINE_CACHE_SIZE);
     glUniform3f(glGetUniformLocation(sAffine, "uWorldSize"), scx, scy, huge_bg ? 8 / scy : scx);
     GLint uVisible[8];
@@ -448,8 +452,11 @@ void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin
             glUniform1i(glGetUniformLocation(sAffine, "uRight"), eye);
             glUniform2f(glGetUniformLocation(sAffine, "uPosOffset"), eye == 0 ? -gp : gp, eye * 256);
 
-            // note: transposed
-            gpu_set_scissor(true, 256 * eye + (gy >= 0 ? gy : 0), gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
+            if (transpose) {
+                gpu_set_scissor(true, 256 * eye + (gy >= 0 ? gy : 0), gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
+            } else {
+                gpu_set_scissor(true, gx >= 0 ? gx : 0, 256 * eye + (gy >= 0 ? gy : 0), gx + w, (gy + h < 255 ? gy + h : 256) + 256 * eye);
+            }
             if (instanced_available) {
                 glDrawArraysInstanced(GL_TRIANGLES, 0, 6, avcount);
             } else {

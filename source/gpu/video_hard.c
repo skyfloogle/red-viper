@@ -323,7 +323,11 @@ void video_hard_render(int drawn_fb) {
 						gpu_set_tile_offset(offset_x / 256.0, eye);
 
 						// note: transposed
-						gpu_set_scissor(true, (gy >= 0 ? gy : 0) + 256 * eye, gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
+						if (true) {
+						    gpu_set_scissor(true, (gy >= 0 ? gy : 0) + 256 * eye, gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
+						} else {
+						    gpu_set_scissor(true, gx >= 0 ? gx : 0, (gy >= 0 ? gy : 0) + 256 * eye, gx + w, (gy + h < 256 ? gy + h : 256) + 256 * eye);
+						}
 
 						gpu_draw_tiles(vstart - vbuf, vcount);
 
@@ -500,7 +504,7 @@ void video_hard_render(int drawn_fb) {
 
 				gpu_target_screen(drawn_fb);
 				int on_mask = (~(start_eye + 1) | ~end_eye);
-				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, (worlds[wrld].on & on_mask), drawn_fb, visible);
+				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, (worlds[wrld].on & on_mask), drawn_fb, visible, true);
 			}
 			video_setup_tile_drawing();
 		} else {

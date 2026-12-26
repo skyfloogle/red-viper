@@ -3,6 +3,8 @@
 ; three uv offsets (u0,v0,u1,v1),(u2,v2,fac2u,fac2v)
 .fvec bgmap_offsets[2]
 
+.bool a_transpose
+
 ; base required z and w
 .constf myconst(0.0, 0.0, -1.0, 1.0)
 
@@ -21,10 +23,18 @@
     ; r1: texcoord shifted
     ; r2: texcoord shifted #2
 
+    ifu a_transpose
+        mov r4, v0.yxwz
+        mov r5, r4.zyxw
+    .else
+        mov r4, v0.xyzw
+        mov r5, r4.xwzy
+    .end
+
     ; top left
     setemit 0
     mov r0, myconst
-    mov r0.xy, v0.xy
+    mov r0.xy, r4.xy
     mov outpos, r0
 
     add r1.xyzw, bgmap_offsets[0].xyzw, v1.xyxy
@@ -36,7 +46,7 @@
 
     ; bottom left (transposed: top right)
     setemit 1
-    mov r0.x, v0.z
+    mov r0.xy, r5.xy
     mov outpos, r0
 
     add r1, bgmap_offsets[0], v2.xyxy
@@ -48,7 +58,7 @@
 
     ; top right (transposed: bottom left)
     setemit 2, prim
-    mov r0.xy, v0.xw
+    mov r0.xy, r5.zw
     mov outpos, r0
 
     add r1, bgmap_offsets[0], v1.zwzw
@@ -60,7 +70,7 @@
 
     ; bottom right
     setemit 0, prim inv
-    mov r0.x, v0.z
+    mov r0.xy, r4.zw
     mov outpos, r0
 
     add r1, bgmap_offsets[0], v2.zwzw

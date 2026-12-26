@@ -25,7 +25,7 @@
     add r0.zw, a_offset.xyxy, v2.xyxy
     add r0.xyzw, const2.zzzz, r0.xyzw
     mul r0.xyzw, const1.xxxx, r0.xyzw
-    mov outpos.xyzw, r0.yxwz
+    mov outpos.xyzw, r0.xyzw
     ; texcoord: calculate offset
     ; calculate left offset into r0.x, right offset into r0.y
     mov r0.xy, v1.wz

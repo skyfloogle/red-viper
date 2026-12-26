@@ -67,4 +67,4 @@ void gpu_target_affine(int cache_id);
 void gpu_set_scissor(bool enabled, u32 left, u32 top, u32 right, u32 bottom);
 void gpu_draw_tiles(int first, int count);
 bool gpu_can_chunk(void);
-void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int eyes_used, int drawn_fb, bool visible[]);
+void gpu_draw_affine(WORLD *world, avertex* current_avbuf, int avcount, int umin, int vmin, int umax, int vmax, int eyes_used, int drawn_fb, bool visible[], bool transpose);
