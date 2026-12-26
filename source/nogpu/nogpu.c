@@ -21,6 +21,6 @@ void video_hard_render(int drawn_fb) {
 void update_texture_cache_hard() {
     abort();
 }
-void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb) {
+void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb, bool transposed) {
     gl_flush();
 }

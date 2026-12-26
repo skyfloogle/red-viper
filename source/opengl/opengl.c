@@ -609,7 +609,7 @@ bool gpu_antiflicker_allowed(void) {
     return true;
 }
 
-void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb) {
+void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb, bool transposed) {
     GLuint target_fbo = gl_get_target_fbo();
     if (target_fbo != -1) {
         glBindFramebuffer(GL_FRAMEBUFFER, target_fbo);

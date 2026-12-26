@@ -11,7 +11,7 @@ struct n3ds_uniform_locations {
         shading_offset,
         a_offset,
         left,
-        c_transpose, a_transpose;
+        c_transpose, a_transpose, f_transpose;
 };
 
 extern struct n3ds_uniform_locations uLoc;

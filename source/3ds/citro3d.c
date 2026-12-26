@@ -579,16 +579,27 @@ void gpu_setup_screen(int start_eye, int end_eye) {
 	C3D_TexEnvInit(C3D_GetTexEnv(2));
 
 	C3D_ImmDrawBegin(GPU_GEOMETRY_PRIM);
-	// note: output position is transposed
+	// f_transpose is unused
+	bool transpose = true;
+
 	// left
 	if (start_eye == 0) {
-		C3D_ImmSendAttrib((224.0/256-1)*96, (384.0/256-1)*96, -96, -96);
+	    if (transpose) {
+			C3D_ImmSendAttrib((224.0/256-1)*96, (384.0/256-1)*96, -96, -96);
+		} else {
+
+		    C3D_ImmSendAttrib((384.0/256-1)*96, (224.0/256-1)*96, -96, -96);
+		}
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 	}
 	// right
 	if (end_eye == 2) {
-		C3D_ImmSendAttrib((224.0/256)*96, (384.0/256-1)*96, 0, -96);
+	    if (transpose) {
+			C3D_ImmSendAttrib((224.0/256)*96, (384.0/256-1)*96, 0, -96);
+		} else {
+			C3D_ImmSendAttrib((384.0/256-1)*96, (224.0/256)*96, -96, 0);
+		}
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 	}
@@ -659,7 +670,7 @@ static float getDepthOffset(bool default_for_both, int eye, bool full_parallax) 
 
 static int orig_eye = 0;
 
-static void video_flush_hard(bool default_for_both, int displayed_fb, int vip_displayed_fb) {
+static void video_flush_hard(bool default_for_both, int displayed_fb, int vip_displayed_fb, bool transposed) {
 	C3D_AttrInfo *attrInfo = C3D_GetAttrInfo();
 	AttrInfo_Init(attrInfo);
 	AttrInfo_AddLoader(attrInfo, 0, GPU_BYTE, 4);
@@ -755,6 +766,8 @@ static void video_flush_hard(bool default_for_both, int displayed_fb, int vip_di
 	C3D_ProcTexColorLutBind(&procTexColorLut);
 
 	C3D_AlphaTest(false, GPU_GREATER, 0);
+
+	C3D_BoolUnifSet(GPU_GEOMETRY_SHADER, uLoc.f_transpose, transposed);
 
 	int dst_eye_count = default_for_both ? 2 : eye_count;
 
@@ -925,7 +938,7 @@ bool gpu_antiflicker_allowed(void) {
 		&& !(!tVBOpt.DOUBLE_BUFFER && tVBOpt.RENDERMODE == RM_TOCPU);
 }
 
-void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb) {
+void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb, bool transposed) {
 	if (!default_for_both) orig_eye = tVBOpt.DEFAULT_EYE;
 	if (eye_count == 2) default_for_both = false;
 
@@ -933,7 +946,7 @@ void gpu_flush(bool default_for_both, int displayed_fb, int vip_displayed_fb) {
 		processColumnTable();
 
 	if (!tVBOpt.SOFT_FLUSH || (tVBOpt.RENDERMODE != RM_CPUONLY && tVBOpt.RENDERMODE != RM_TOCPU))
-		video_flush_hard(default_for_both, displayed_fb, vip_displayed_fb);
+		video_flush_hard(default_for_both, displayed_fb, vip_displayed_fb, transposed);
 	else
 		video_flush_soft(default_for_both, displayed_fb);
 }

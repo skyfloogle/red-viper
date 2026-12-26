@@ -159,7 +159,7 @@ void video_render(int displayed_fb, bool on_time) {
 }
 
 void video_flush(bool default_for_both) {
-    gpu_flush(default_for_both, g_displayed_fb, vip_displayed_fb);
+    gpu_flush(default_for_both, g_displayed_fb, vip_displayed_fb, true);
 
 	// cleanup
 	tDSPCACHE.ColumnTableInvalid = false;
