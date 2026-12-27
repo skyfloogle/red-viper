@@ -95,6 +95,9 @@ int main(void) {
     aptHookCookie cookie;
     aptHook(&cookie, aptBacklight, NULL);
 
+    // initialize column table (it's calloc'd so it'll be zero)
+    clearCache();
+
     guiop = 0;
     openMenu(true);
     if (guiop & GUIEXIT) {

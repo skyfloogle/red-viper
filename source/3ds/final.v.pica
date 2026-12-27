@@ -2,16 +2,15 @@
 .out outtex dummy
 .out outcol dummy
 
-; workaround libctru#535
-; issue has been fixed, but workaround is retained for compat
-.constf const1(0.0, 0.0, 0.0, 0.0)
+; 1/128, 1/96, 0, 0
+.constf const1(0.0078125, 0.010416666666666666, 0.0, 0.0)
 
 ; basic passthrough, no transforming at all
 
 .entry vmain_final
 .proc vmain_final
-    mov outpos, v0
-    mov outtex, v1
+    mul outpos.xyzw, const1.yyyy, v0.xyzw
+    mul outtex.xyzw, const1.xxxx, v1.xyzw
     mov outcol, v2
     end
 .end

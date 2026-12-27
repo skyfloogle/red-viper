@@ -44,8 +44,16 @@ static C3D_FVec pal1tex[8] = {0}, pal2tex[8] = {0}, pal3col[8] = {0};
 
 C3D_RenderTarget *finalScreen[2];
 
-static float *final_vbuf;
+typedef union {
+    u64 full;
+    struct {
+        s8 y1, x1, y2, x2;
+        s8 u1, v1, u2, v2;
+    };
+} final_vertex;
+static final_vertex *final_vbuf;
 static uint32_t *coltable_vbuf;
+static int final_vbuf_count[2];
 
 static C3D_ProcTex procTex;
 static C3D_ProcTexLut procTexLut;
@@ -73,19 +81,7 @@ void gpu_init(void) {
 	n3ds_shaders_init();
 
 	coltable_vbuf = linearAlloc(4 * 96 * 2);
-	final_vbuf = linearAlloc(sizeof(float) * 4 * 2 * 96 * 2);
-	for (int i = 0; i < 96; i++) {
-		for (int src_eye = 0; src_eye < 2; src_eye++) {
-			final_vbuf[src_eye*8*96+i*8] = 1;
-			final_vbuf[src_eye*8*96+i*8+1] = ((96 - i) * 2 - 96) / 96.0;
-			final_vbuf[src_eye*8*96+i*8+2] = -1;
-			final_vbuf[src_eye*8*96+i*8+3] = ((95 - i) * 2 - 96) / 96.0;
-			final_vbuf[src_eye*8*96+i*8+4] = i * 4 / 512.0;
-			final_vbuf[src_eye*8*96+i*8+5] = src_eye ? 0.5 : 0;
-			final_vbuf[src_eye*8*96+i*8+6] = (i + 1) * 4 / 512.0;
-			final_vbuf[src_eye*8*96+i*8+7] = (src_eye ? 0.5 : 0) + 224.0 / 512;
-		}
-	}
+	final_vbuf = linearAlloc(sizeof(final_vertex) * 96 * 2);
 
 	// we only need 96*2 values, but add some more to avoid the edges
 	C3D_ProcTexInit(&procTex, 0, 96*2+3);
@@ -581,13 +577,13 @@ void gpu_setup_screen(int start_eye, int end_eye) {
 	// note: output position is transposed
 	// left
 	if (start_eye == 0) {
-		C3D_ImmSendAttrib(224.0/256-1, 384.0/256-1, -1, -1);
+		C3D_ImmSendAttrib((224.0/256-1)*96, (384.0/256-1)*96, -96, -96);
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 	}
 	// right
 	if (end_eye == 2) {
-		C3D_ImmSendAttrib(224.0/256, 384.0/256-1, 0, -1);
+		C3D_ImmSendAttrib((224.0/256)*96, (384.0/256-1)*96, 0, -96);
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 		C3D_ImmSendAttrib(0, 0, 0, 0);
 	}
@@ -661,8 +657,8 @@ static int orig_eye = 0;
 static void video_flush_hard(bool default_for_both, int displayed_fb, int vip_displayed_fb) {
 	C3D_AttrInfo *attrInfo = C3D_GetAttrInfo();
 	AttrInfo_Init(attrInfo);
-	AttrInfo_AddLoader(attrInfo, 0, GPU_FLOAT, 4);
-	AttrInfo_AddLoader(attrInfo, 1, GPU_FLOAT, 4);
+	AttrInfo_AddLoader(attrInfo, 0, GPU_BYTE, 4);
+	AttrInfo_AddLoader(attrInfo, 1, GPU_BYTE, 4);
 	AttrInfo_AddLoader(attrInfo, 2, GPU_UNSIGNED_BYTE, 4);
 
 	C3D_TexBind(0, &screenTexHard[vip_displayed_fb]);
@@ -743,7 +739,7 @@ static void video_flush_hard(bool default_for_both, int displayed_fb, int vip_di
 
 	C3D_BufInfo *bufInfo = C3D_GetBufInfo();
 	BufInfo_Init(bufInfo);
-	BufInfo_Add(bufInfo, final_vbuf, sizeof(float)*8, 2, 0x10);
+	BufInfo_Add(bufInfo, final_vbuf, sizeof(final_vertex), 2, 0x10);
 	BufInfo_Add(bufInfo, coltable_vbuf, 4, 1, 0x2);
 
 	C3D_TexBind(2, &columnTableTexture);
@@ -768,7 +764,7 @@ static void video_flush_hard(bool default_for_both, int displayed_fb, int vip_di
 		C3D_FrameDrawOn(target);
 		C3D_SetViewport(viewportY, viewportX+depthOffset, VIEWPORT_HEIGHT, VIEWPORT_WIDTH);
 		C3D_FVUnifSet(GPU_GEOMETRY_SHADER, uLoc.shading_offset, (src_eye ? 0.5 : 0) + 1/256.0, 0, 0, 0);
-		C3D_DrawArrays(GPU_GEOMETRY_PRIM, src_eye*96, 96);
+		C3D_DrawArrays(GPU_GEOMETRY_PRIM, src_eye*96, final_vbuf_count[src_eye]);
 	}
 
 	if (tVBOpt.ANAGLYPH) {
@@ -862,7 +858,50 @@ void processColumnTable(void) {
 		// 1 pixel from the leftmost entry still leaks in
 		coltable_proctex[0] = coltable_proctex[1];
 		ProcTexColorLut_Write(&procTexColorLut, coltable_proctex, 0, 96*2+1);
+
+		// organize vertices
+		for (int src_eye = 0; src_eye < 2; src_eye++) {
+		    for (int i = 0; i < 96; i++) {
+			    final_vbuf[src_eye*96+i].y1 = 96;
+				final_vbuf[src_eye*96+i].x1 = (96 - i) * 2 - 96;
+				final_vbuf[src_eye*96+i].y2 = -96;
+				final_vbuf[src_eye*96+i].x2 = (95 - i) * 2 - 96;
+				final_vbuf[src_eye*96+i].u1 = i;
+				final_vbuf[src_eye*96+i].v1 = src_eye ? 64 : 0;
+				final_vbuf[src_eye*96+i].u2 = i + 1;
+				final_vbuf[src_eye*96+i].v2 = (src_eye ? 64 : 0) + (224 * 128 / 512);
+			}
+		}
+
+		// merge where possible
+		for (int src_eye = 0; src_eye < 2; src_eye++) {
+        int dest = 0;
+		    for (int i = 1; i < 96; i++) {
+				if (coltable_vbuf[src_eye*96+dest] != coltable_vbuf[src_eye*96+i]) {
+				    dest++;
+					coltable_vbuf[src_eye*96+dest] = coltable_vbuf[src_eye*96+i];
+					final_vbuf[src_eye*96+dest].full = final_vbuf[src_eye*96+i].full;
+				} else {
+				    final_vbuf[src_eye*96+dest].u2 = final_vbuf[src_eye*96+i].u2;
+				    final_vbuf[src_eye*96+dest].x2 = final_vbuf[src_eye*96+i].x2;
+				}
+			}
+			final_vbuf_count[src_eye] = dest + 1;
+		}
+	} else {
+	    for (int src_eye = 0; src_eye < 2; src_eye++) {
+    	    final_vbuf[src_eye*96].y1 = 96;
+    		final_vbuf[src_eye*96].x1 = (96 - 0) * 2 - 96;
+    		final_vbuf[src_eye*96].y2 = -96;
+    		final_vbuf[src_eye*96].x2 = (95 - 95) * 2 - 96;
+    		final_vbuf[src_eye*96].u1 = 0;
+    		final_vbuf[src_eye*96].v1 = src_eye ? 64 : 0;
+    		final_vbuf[src_eye*96].u2 = 95 + 1;
+    		final_vbuf[src_eye*96].v2 = (src_eye ? 64 : 0) + (224 * 128 / 512);
+            final_vbuf_count[src_eye] = 1;
+		}
 	}
+
 }
 
 void gpu_blend_antiflicker(void) {
