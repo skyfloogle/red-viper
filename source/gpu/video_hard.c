@@ -157,13 +157,16 @@ int render_affine_cache(int mapid, vertex *vbuf, vertex *vcur, int umin, int uma
 }
 
 static void video_setup_tile_drawing(void) {
+    bool transpose = tVBOpt.RENDERMODE == RM_TOCPU;
     gpu_setup_tile_drawing();
-    gpu_set_tile_transpose(true);
+    gpu_set_tile_transpose(transpose);
 }
 
 void video_hard_render(int drawn_fb) {
     gpu_set_scissor(false, 0, 0, 0, 0);
 	gpu_target_screen(drawn_fb);
+
+	bool transpose = tVBOpt.RENDERMODE == RM_TOCPU;
 
 	int start_eye = eye_count == 2 ? 0 : tVBOpt.DEFAULT_EYE;
 	int end_eye = start_eye + eye_count;
@@ -322,8 +325,7 @@ void video_hard_render(int drawn_fb) {
 
 						gpu_set_tile_offset(offset_x / 256.0, eye);
 
-						// note: transposed
-						if (true) {
+						if (transpose) {
 						    gpu_set_scissor(true, (gy >= 0 ? gy : 0) + 256 * eye, gx >= 0 ? gx : 0, (gy + h < 256 ? gy + h : 256) + 256 * eye, gx + w);
 						} else {
 						    gpu_set_scissor(true, gx >= 0 ? gx : 0, (gy >= 0 ? gy : 0) + 256 * eye, gx + w, (gy + h < 256 ? gy + h : 256) + 256 * eye);
@@ -504,7 +506,7 @@ void video_hard_render(int drawn_fb) {
 
 				gpu_target_screen(drawn_fb);
 				int on_mask = (~(start_eye + 1) | ~end_eye);
-				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, (worlds[wrld].on & on_mask), drawn_fb, visible, true);
+				gpu_draw_affine(&worlds[wrld], current_avbuf, avcur - current_avbuf, umin, vmin, umax, vmax, (worlds[wrld].on & on_mask), drawn_fb, visible, transpose);
 			}
 			video_setup_tile_drawing();
 		} else {

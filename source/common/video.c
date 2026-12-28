@@ -159,7 +159,8 @@ void video_render(int displayed_fb, bool on_time) {
 }
 
 void video_flush(bool default_for_both) {
-    gpu_flush(default_for_both, g_displayed_fb, vip_displayed_fb, true);
+    bool transpose = tVBOpt.RENDERMODE == RM_TOCPU;
+    gpu_flush(default_for_both, g_displayed_fb, vip_displayed_fb, transpose);
 
 	// cleanup
 	tDSPCACHE.ColumnTableInvalid = false;

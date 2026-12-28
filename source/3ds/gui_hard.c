@@ -718,12 +718,12 @@ static void draw_logo(void) {
     vb_state->tVIPREG.BRTC = 145 - vb_state->tVIPREG.BRTA - vb_state->tVIPREG.BRTB;
 	memset((u8*)vb_state->V810_DISPLAY_RAM.off + 0x3dc00, 0, 0x400);
     tDSPCACHE.ColumnTableInvalid = true;
+    tVBOpt.RENDERMODE = RM_TOGPU;
 
     for (int i = 0; i < 2; i++) {
         C2D_SceneBegin(screenTargetHard[i]);
-        C2D_ViewScale(-1, -1);
-        C2D_ViewRotateDegrees(90);
-        C2D_ViewTranslate(-512, 0);
+        C2D_ViewScale(1, -1);
+        C2D_ViewTranslate(0, -512);
         C2D_DrawSprite(&splash_left);
         C2D_DrawSprite(&splash_right);
     }

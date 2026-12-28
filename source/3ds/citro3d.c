@@ -580,7 +580,7 @@ void gpu_setup_screen(int start_eye, int end_eye) {
 
 	C3D_ImmDrawBegin(GPU_GEOMETRY_PRIM);
 	// f_transpose is unused
-	bool transpose = true;
+	bool transpose = tVBOpt.RENDERMODE == RM_TOCPU;
 
 	// left
 	if (start_eye == 0) {
