@@ -458,15 +458,6 @@ void video_hard_render(int drawn_fb) {
 
 				// post-processing for affine that's already done for hbias
 				if (worlds[wrld].bgm == 2) {
-    				// clamp coords to dodge gpu inaccuracy
-    				if (!over) {
-        				for (avertex *av = current_avbuf; av < avcur; av++) {
-                            av->mx1 = av->mx2 = ((av->mx1 + scx*256*8) & (scx*512*8-1)) - scx*256*8;
-                            int old_my_diff = av->my2 - av->my1;
-                            av->my1 = ((av->my1 + scy*256*8) & (scy*512*8-1)) - scy*256*8;
-                            av->my2 = av->my1 + old_my_diff;
-        				}
-    				}
     				// if 1x, offset mx by half a pixel to dodge gpu inaccuracy
     				for (avertex *av = current_avbuf; av < avcur; av++) {
                             if (av->dx1 == (1<<9) && (av->mx1 & 7) == 0) {
