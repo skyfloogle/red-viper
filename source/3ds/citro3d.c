@@ -840,9 +840,9 @@ static void video_flush_soft(bool default_for_both, int displayed_fb) {
 void processColumnTable(void) {
 	u8 *table = (u8*)vb_state->V810_DISPLAY_RAM.off + 0x3dc01;
 	uint8_t newMaxRepeat, newMinRepeat;
-	newMinRepeat = newMaxRepeat = table[160];
+	newMinRepeat = newMaxRepeat = table[160*2];
 	for (int t = 0; t < 2; t++) {
-		for (int i = 161; i < 256; i++) {
+		for (int i = 160; i < 256; i++) {
 			u8 r = table[t * 512 + i * 2];
 			if (r < newMinRepeat) newMinRepeat = r;
 			if (r > newMaxRepeat) newMaxRepeat = r;
